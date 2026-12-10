@@ -1,6 +1,5 @@
 "use client"
 
-import { cn } from "@/lib/utils"
 import { useEffect, useState, useRef } from "react"
 
 interface SkillBarProps {
@@ -16,22 +15,27 @@ export function SkillBar({ name, level, icon, delay = 0, accentColor = "#00f0ff"
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
+    const el = ref.current
+    if (!el) return
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setIsVisible(true)
+      return
+    }
+
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
-          setTimeout(() => setIsVisible(true), delay)
+          setIsVisible(true)
           observer.disconnect()
         }
       },
-      { threshold: 0.1 },
+      { threshold: 0.01, rootMargin: "0px 0px 80px 0px" },
     )
 
-    if (ref.current) {
-      observer.observe(ref.current)
-    }
-
+    observer.observe(el)
     return () => observer.disconnect()
-  }, [delay])
+  }, [])
 
   return (
     <div ref={ref} className="space-y-1.5">
@@ -46,9 +50,12 @@ export function SkillBar({ name, level, icon, delay = 0, accentColor = "#00f0ff"
       </div>
       <div className="h-2 bg-[#0a0e27]/90 rounded-full overflow-hidden border border-[#2a2a4e]">
         <div
-          className={cn("h-full rounded-full transition-all duration-1000 ease-out")}
+          className="h-full rounded-full origin-left transition-transform duration-500 will-change-transform"
           style={{
-            width: isVisible ? `${level}%` : "0%",
+            width: `${level}%`,
+            transform: isVisible ? "scaleX(1)" : "scaleX(0)",
+            transitionDelay: `${delay}ms`,
+            transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)",
             background: `linear-gradient(90deg, ${accentColor}, #b537f2)`,
             boxShadow: `0 0 12px ${accentColor}88`,
           }}

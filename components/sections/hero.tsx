@@ -96,7 +96,7 @@ export function Hero() {
 
           {/* Monumental Display Title */}
           <div className="space-y-2.5">
-            <h1 className="font-display text-5xl sm:text-6xl xl:text-[4.85rem] font-bold leading-[0.98] tracking-[-0.03em]">
+            <h1 className="font-display text-5xl sm:text-6xl xl:text-[5rem] font-extrabold leading-[0.98] tracking-[-0.035em]">
               <GlitchText
                 text={personalInfo.name}
                 className="text-gradient-cyber drop-shadow-[0_4px_24px_rgba(10,14,39,0.95)]"

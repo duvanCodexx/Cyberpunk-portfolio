@@ -16,7 +16,7 @@ export function Experience() {
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full glass-dock font-mono text-[11px] uppercase tracking-widest text-[#ff006e]">
               02 // CAREER.TIMELINE
             </div>
-            <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-[#e0e0e0]">
+            <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-[-0.035em] text-[#e0e0e0]">
               Experiencia <span className="text-[#ff006e] neon-magenta">Profesional</span>
             </h2>
             <p className="text-[#a0a0a0] font-mono text-sm">career.timeline.render()</p>

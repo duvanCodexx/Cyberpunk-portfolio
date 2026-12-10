@@ -38,22 +38,34 @@ export function ScrollReveal({ children, className, delay = 0, direction = "up" 
     return () => observer.disconnect()
   }, [])
 
-  const hiddenTransform = {
-    up: "opacity-0 translate-y-8 scale-[0.97] blur-[3px]",
-    depth: "opacity-0 translate-y-6 scale-[0.93] blur-[4px]",
-    left: "opacity-0 -translate-x-8 scale-[0.98] blur-[2px]",
-    right: "opacity-0 translate-x-8 scale-[0.98] blur-[2px]",
-  }[direction]
+  const hiddenStyle: React.CSSProperties = {
+    opacity: 0,
+    filter: direction === "depth" ? "blur(5px)" : "blur(3px)",
+    transform:
+      direction === "depth"
+        ? "perspective(1100px) rotateX(6deg) translateY(24px) scale(0.96)"
+        : direction === "left"
+          ? "perspective(1100px) translateX(-28px) scale(0.98)"
+          : direction === "right"
+            ? "perspective(1100px) translateX(28px) scale(0.98)"
+            : "perspective(1100px) translateY(24px) scale(0.97)",
+  }
+
+  const visibleStyle: React.CSSProperties = {
+    opacity: 1,
+    filter: "blur(0px)",
+    transform: "perspective(1100px) rotateX(0deg) translateX(0px) translateY(0px) scale(1)",
+  }
 
   return (
     <div
       ref={ref}
-      style={{ transitionDelay: `${delay}ms` }}
-      className={cn(
-        "transition-all duration-700 ease-out will-change-transform",
-        visible ? "opacity-100 translate-y-0 translate-x-0 scale-100 blur-0" : hiddenTransform,
-        className,
-      )}
+      style={{
+        transitionDelay: `${delay}ms`,
+        transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)",
+        ...(visible ? visibleStyle : hiddenStyle),
+      }}
+      className={cn("transition-all duration-[850ms] will-change-transform", className)}
     >
       {children}
     </div>

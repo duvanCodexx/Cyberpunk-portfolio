@@ -87,6 +87,44 @@ function createGlowTexture(): THREE.CanvasTexture {
   return texture
 }
 
+function createStudioEnvTexture(): THREE.CanvasTexture {
+  const width = 256
+  const height = 128
+  const canvas = document.createElement("canvas")
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext("2d")
+
+  if (ctx) {
+    const base = ctx.createLinearGradient(0, 0, 0, height)
+    base.addColorStop(0, "#1a1a2e")
+    base.addColorStop(0.5, "#0a0e27")
+    base.addColorStop(1, "#1a1a2e")
+    ctx.fillStyle = base
+    ctx.fillRect(0, 0, width, height)
+
+    const strips = [
+      { x: 24, y: 16, w: 68, h: 18, color: "rgba(0, 240, 255, 0.85)" },
+      { x: 132, y: 22, w: 74, h: 14, color: "rgba(224, 224, 224, 0.7)" },
+      { x: 48, y: 84, w: 72, h: 16, color: "rgba(181, 55, 242, 0.75)" },
+      { x: 168, y: 78, w: 64, h: 18, color: "rgba(255, 0, 110, 0.7)" },
+    ]
+
+    ctx.filter = "blur(8px)"
+    for (const strip of strips) {
+      ctx.fillStyle = strip.color
+      ctx.fillRect(strip.x, strip.y, strip.w, strip.h)
+    }
+    ctx.filter = "none"
+  }
+
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.mapping = THREE.EquirectangularReflectionMapping
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.needsUpdate = true
+  return texture
+}
+
 interface ComputedAnchor {
   y: number
   waypoint: SectionWaypoint
@@ -152,61 +190,80 @@ export function CyberScene3D() {
     renderer.setPixelRatio(dpr)
     renderer.setSize(window.innerWidth, window.innerHeight)
     renderer.setClearColor(0x0a0e27, 1)
+    renderer.toneMapping = THREE.ACESFilmicToneMapping
+    renderer.toneMappingExposure = 1.1
     container.appendChild(renderer.domElement)
 
     const scene = new THREE.Scene()
     scene.fog = new THREE.FogExp2(0x0a0e27, 0.036)
 
+    // Procedural Studio Environment Map for authentic 3D glass refraction & specular reflections
+    const equirectTex = createStudioEnvTexture()
+    const pmremGenerator = new THREE.PMREMGenerator(renderer)
+    pmremGenerator.compileEquirectangularShader()
+    const envRT = pmremGenerator.fromEquirectangular(equirectTex)
+    scene.environment = envRT.texture
+
     const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 120)
     camera.position.set(0, 0.25, 6.9)
 
     // Lighting strictly using existing cyberpunk neon palette
-    const ambient = new THREE.AmbientLight(0x1a1a2e, 1.65)
+    const ambient = new THREE.AmbientLight(0x1a1a2e, 1.8)
     scene.add(ambient)
 
-    const cyanLight = new THREE.PointLight(0x00f0ff, 24, 34)
+    const cyanLight = new THREE.PointLight(0x00f0ff, 26, 36)
     cyanLight.position.set(4.5, 3.2, 4.5)
     scene.add(cyanLight)
 
-    const magentaLight = new THREE.PointLight(0xff006e, 20, 34)
+    const magentaLight = new THREE.PointLight(0xff006e, 22, 36)
     magentaLight.position.set(-4.5, -2.5, 3.5)
     scene.add(magentaLight)
 
-    const purpleLight = new THREE.PointLight(0xb537f2, 16, 30)
+    const purpleLight = new THREE.PointLight(0xb537f2, 18, 32)
     purpleLight.position.set(0, 4.2, -3.5)
     scene.add(purpleLight)
 
     const geometries: THREE.BufferGeometry[] = []
     const materials: THREE.Material[] = []
-    const textures: THREE.Texture[] = []
+    const textures: THREE.Texture[] = [equirectTex]
 
-    // Central Sculptural Cyber-Core Group
+    // Central Sculptural Physical 3D Glass Core Group
     const coreGroup = new THREE.Group()
     scene.add(coreGroup)
 
-    const knotGeo = new THREE.TorusKnotGeometry(1.15, 0.3, 140, 24)
+    const knotGeo = new THREE.TorusKnotGeometry(1.15, 0.3, 150, 28)
     geometries.push(knotGeo)
 
-    const knotSolidMat = new THREE.MeshStandardMaterial({
+    const knotGlassMat = new THREE.MeshPhysicalMaterial({
       color: 0x1a1a2e,
       emissive: 0x00f0ff,
-      emissiveIntensity: 0.22,
-      metalness: 0.85,
-      roughness: 0.22,
+      emissiveIntensity: 0.14,
+      metalness: 0.12,
+      roughness: 0.12,
+      transmission: 0.72,
+      thickness: 1.5,
+      ior: 1.45,
+      iridescence: 0.85,
+      iridescenceIOR: 1.35,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.1,
+      attenuationColor: new THREE.Color(0x00f0ff),
+      attenuationDistance: 2.2,
+      transparent: true,
     })
-    materials.push(knotSolidMat)
-    const knotMesh = new THREE.Mesh(knotGeo, knotSolidMat)
+    materials.push(knotGlassMat)
+    const knotMesh = new THREE.Mesh(knotGeo, knotGlassMat)
     coreGroup.add(knotMesh)
 
     const knotWireMat = new THREE.MeshBasicMaterial({
       color: 0x00f0ff,
       wireframe: true,
       transparent: true,
-      opacity: 0.24,
+      opacity: 0.16,
     })
     materials.push(knotWireMat)
     const knotWireMesh = new THREE.Mesh(knotGeo, knotWireMat)
-    knotWireMesh.scale.setScalar(1.015)
+    knotWireMesh.scale.setScalar(1.018)
     coreGroup.add(knotWireMesh)
 
     // Outer Geodesic Cage
@@ -216,7 +273,7 @@ export function CyberScene3D() {
       color: 0xb537f2,
       wireframe: true,
       transparent: true,
-      opacity: 0.24,
+      opacity: 0.2,
     })
     materials.push(cageMat)
     const cageMesh = new THREE.Mesh(cageGeo, cageMat)
@@ -230,7 +287,7 @@ export function CyberScene3D() {
         color: 0x00f0ff,
         satColor: 0x00f0ff,
         tilt: [0.45, 0.2, 0.1] as [number, number, number],
-        speed: 0.32,
+        speed: 0.34,
       },
       {
         radius: 2.95,
@@ -238,7 +295,7 @@ export function CyberScene3D() {
         color: 0xff006e,
         satColor: 0xff006e,
         tilt: [-0.55, 0.65, 0.3] as [number, number, number],
-        speed: -0.24,
+        speed: -0.25,
       },
       {
         radius: 3.35,
@@ -246,7 +303,7 @@ export function CyberScene3D() {
         color: 0xb537f2,
         satColor: 0xffbe0b,
         tilt: [0.9, -0.35, -0.4] as [number, number, number],
-        speed: 0.19,
+        speed: 0.2,
       },
     ]
 
@@ -263,7 +320,7 @@ export function CyberScene3D() {
       const ringMat = new THREE.MeshBasicMaterial({
         color: cfg.color,
         transparent: true,
-        opacity: 0.48,
+        opacity: 0.45,
       })
       materials.push(ringMat)
       const ringMesh = new THREE.Mesh(ringGeo, ringMat)
@@ -277,6 +334,65 @@ export function CyberScene3D() {
 
       coreGroup.add(ringGroup)
       rings.push({ group: ringGroup, speed: cfg.speed })
+    }
+
+    // 6 Floating 3D Frosted Glass Prisms & Slates
+    const prismOctGeo = new THREE.OctahedronGeometry(0.28, 0)
+    const prismOctEdges = new THREE.EdgesGeometry(prismOctGeo)
+    const prismSlateGeo = new THREE.BoxGeometry(0.42, 0.56, 0.06)
+    const prismSlateEdges = new THREE.EdgesGeometry(prismSlateGeo)
+    geometries.push(prismOctGeo, prismOctEdges, prismSlateGeo, prismSlateEdges)
+
+    const prismGlassMat = new THREE.MeshPhysicalMaterial({
+      color: 0x1a1a2e,
+      emissive: 0xb537f2,
+      emissiveIntensity: 0.1,
+      roughness: 0.1,
+      metalness: 0.08,
+      transmission: 0.68,
+      thickness: 0.6,
+      ior: 1.48,
+      iridescence: 0.65,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.08,
+      transparent: true,
+    })
+    materials.push(prismGlassMat)
+
+    const shardColors = [0x00f0ff, 0xff006e, 0xb537f2, 0x00f0ff, 0xb537f2, 0xff006e]
+    const prismShards: {
+      group: THREE.Group
+      baseAngle: number
+      radius: number
+      yOffset: number
+      orbitSpeed: number
+      bobSpeed: number
+    }[] = []
+
+    for (let i = 0; i < 6; i++) {
+      const shardGroup = new THREE.Group()
+      const isOct = i % 2 === 0
+      const mesh = new THREE.Mesh(isOct ? prismOctGeo : prismSlateGeo, prismGlassMat)
+      shardGroup.add(mesh)
+
+      const edgeMat = new THREE.LineBasicMaterial({
+        color: shardColors[i],
+        transparent: true,
+        opacity: 0.72,
+      })
+      materials.push(edgeMat)
+      const edges = new THREE.LineSegments(isOct ? prismOctEdges : prismSlateEdges, edgeMat)
+      shardGroup.add(edges)
+
+      coreGroup.add(shardGroup)
+      prismShards.push({
+        group: shardGroup,
+        baseAngle: (i / 6) * Math.PI * 2,
+        radius: 2.35 + (i % 3) * 0.42,
+        yOffset: ((i % 3) - 1) * 0.85,
+        orbitSpeed: (i % 2 === 0 ? 1 : -1) * (0.22 + (i % 3) * 0.06),
+        bobSpeed: 0.8 + i * 0.15,
+      })
     }
 
     // Volumetric Particle Nebula
@@ -352,12 +468,15 @@ export function CyberScene3D() {
     gridMesh.position.set(0, -3.9, -6)
     scene.add(gridMesh)
 
-    // DOM Section Anchors + Smooth Damped State
+    // DOM Section Anchors + Frame-Rate-Independent Fluid Spring & Scroll Velocity State
     let anchors: ComputedAnchor[] = []
     let targetMouseX = 0
     let targetMouseY = 0
     let currentMouseX = 0
     let currentMouseY = 0
+    let lastScrollY = window.scrollY
+    let scrollVelocity = 0
+    let rippleShimmer = 0
 
     let liveCorePos = [...SECTION_WAYPOINTS[0].corePos] as [number, number, number]
     let liveCamPos = [...SECTION_WAYPOINTS[0].camPos] as [number, number, number]
@@ -380,6 +499,13 @@ export function CyberScene3D() {
       anchors = nextAnchors
     }
 
+    const handleScroll = () => {
+      const currY = window.scrollY
+      const dy = currY - lastScrollY
+      lastScrollY = currY
+      scrollVelocity = Math.max(-1.6, Math.min(1.6, scrollVelocity + dy * 0.0035))
+    }
+
     const handlePointerMove = (e: PointerEvent) => {
       targetMouseX = (e.clientX / window.innerWidth) * 2 - 1
       targetMouseY = -((e.clientY / window.innerHeight) * 2 - 1)
@@ -392,9 +518,18 @@ export function CyberScene3D() {
       computeAnchors()
     }
 
+    const handleRipplePulse = (e: Event) => {
+      const detail = (e as CustomEvent<{ intensity?: number }>).detail
+      const intensity = detail?.intensity ?? 1
+      rippleShimmer = Math.min(1, rippleShimmer + 0.85 * intensity)
+      scrollVelocity = Math.max(-1.6, Math.min(1.6, scrollVelocity + 0.12 * intensity))
+    }
+
     computeAnchors()
+    window.addEventListener("scroll", handleScroll, { passive: true })
     window.addEventListener("pointermove", handlePointerMove, { passive: true })
     window.addEventListener("resize", handleResize)
+    window.addEventListener("liquid-ripple-pulse", handleRipplePulse)
 
     const resizeObserver = new ResizeObserver(() => {
       computeAnchors()
@@ -402,14 +537,23 @@ export function CyberScene3D() {
     resizeObserver.observe(document.body)
 
     const clock = new THREE.Clock()
+    let elapsed = 0
     let rafId = 0
 
     const renderFrame = () => {
-      const elapsed = clock.getElapsedTime()
+      const delta = Math.min(clock.getDelta(), 0.05)
+      elapsed += delta
+
+      const smoothFactor = 1 - Math.exp(-5.5 * delta)
+      const pointerSmooth = 1 - Math.exp(-4.5 * delta)
+      scrollVelocity *= Math.exp(-6.0 * delta)
+      rippleShimmer *= Math.exp(-4.2 * delta)
+      knotGlassMat.emissiveIntensity = 0.14 + rippleShimmer * 0.2
+
       const isDesktop = window.innerWidth >= 1024
 
-      currentMouseX = lerp(currentMouseX, targetMouseX, 0.05)
-      currentMouseY = lerp(currentMouseY, targetMouseY, 0.05)
+      currentMouseX = lerp(currentMouseX, targetMouseX, pointerSmooth)
+      currentMouseY = lerp(currentMouseY, targetMouseY, pointerSmooth)
 
       const scrollAnchorY = window.scrollY + window.innerHeight * 0.38
       const targetPose = sampleSectionPose(anchors, scrollAnchorY)
@@ -422,18 +566,17 @@ export function CyberScene3D() {
         ? targetPose.camPos
         : [0, 0.25, 7.6]
 
-      const damp = 0.075
-      liveCorePos[0] = lerp(liveCorePos[0], targetCorePos[0], damp)
-      liveCorePos[1] = lerp(liveCorePos[1], targetCorePos[1], damp)
-      liveCorePos[2] = lerp(liveCorePos[2], targetCorePos[2], damp)
+      liveCorePos[0] = lerp(liveCorePos[0], targetCorePos[0], smoothFactor)
+      liveCorePos[1] = lerp(liveCorePos[1], targetCorePos[1], smoothFactor)
+      liveCorePos[2] = lerp(liveCorePos[2], targetCorePos[2], smoothFactor)
 
-      liveCamPos[0] = lerp(liveCamPos[0], targetCamPos[0], damp)
-      liveCamPos[1] = lerp(liveCamPos[1], targetCamPos[1], damp)
-      liveCamPos[2] = lerp(liveCamPos[2], targetCamPos[2], damp)
+      liveCamPos[0] = lerp(liveCamPos[0], targetCamPos[0], smoothFactor)
+      liveCamPos[1] = lerp(liveCamPos[1], targetCamPos[1], smoothFactor)
+      liveCamPos[2] = lerp(liveCamPos[2], targetCamPos[2], smoothFactor)
 
-      liveScale = lerp(liveScale, targetCoreScale, damp)
-      liveSpread = lerp(liveSpread, targetPose.ringSpread, damp)
-      liveRotOffset = lerp(liveRotOffset, targetPose.rotOffset, damp)
+      liveScale = lerp(liveScale, targetCoreScale, smoothFactor)
+      liveSpread = lerp(liveSpread, targetPose.ringSpread + Math.abs(scrollVelocity) * 0.08, smoothFactor)
+      liveRotOffset = lerp(liveRotOffset, targetPose.rotOffset, smoothFactor)
 
       camera.position.set(
         liveCamPos[0] + currentMouseX * 0.36,
@@ -446,8 +589,11 @@ export function CyberScene3D() {
       coreGroup.scale.setScalar(liveScale)
 
       const motionFactor = reducedMotion ? 0.15 : 1
-      coreGroup.rotation.y = elapsed * 0.18 * motionFactor + liveRotOffset + currentMouseX * 0.22
-      coreGroup.rotation.x = Math.sin(elapsed * 0.26) * 0.12 * motionFactor + currentMouseY * 0.16
+      coreGroup.rotation.y =
+        elapsed * 0.18 * motionFactor + liveRotOffset + currentMouseX * 0.24 + scrollVelocity * 0.18
+      coreGroup.rotation.x =
+        Math.sin(elapsed * 0.26) * 0.12 * motionFactor + currentMouseY * 0.16 + scrollVelocity * 0.25
+      coreGroup.rotation.z = scrollVelocity * 0.14
 
       knotMesh.rotation.z = elapsed * 0.12 * motionFactor
       knotWireMesh.rotation.z = elapsed * 0.12 * motionFactor
@@ -455,12 +601,26 @@ export function CyberScene3D() {
       cageMesh.rotation.z = elapsed * 0.09 * motionFactor
 
       for (const ring of rings) {
-        ring.group.rotation.z += ring.speed * 0.009 * motionFactor
+        ring.group.rotation.z += ring.speed * delta * 0.55 * motionFactor
         ring.group.position.set(0, 0, 0)
         ring.group.scale.setScalar(liveSpread)
       }
 
-      // Dynamic light tracking the Cyber-Core across Left <-> Right stages
+      // Orbiting 3D glass prism shards reacting to scroll velocity & mouse
+      const shardDrift = 1 + Math.abs(scrollVelocity) * 0.14
+      for (const shard of prismShards) {
+        const angle = shard.baseAngle + elapsed * shard.orbitSpeed * motionFactor + liveRotOffset * 0.25
+        const r = shard.radius * shardDrift
+        shard.group.position.set(
+          Math.cos(angle) * r,
+          shard.yOffset + Math.sin(elapsed * shard.bobSpeed + shard.baseAngle) * 0.22,
+          Math.sin(angle) * r * 0.72,
+        )
+        shard.group.rotation.x = elapsed * 0.38 * motionFactor + currentMouseY * 0.4 + scrollVelocity * 0.4
+        shard.group.rotation.y = elapsed * 0.46 * motionFactor + currentMouseX * 0.4
+      }
+
+      // Dynamic light tracking the Glass Core across Left <-> Right stages
       cyanLight.position.set(liveCorePos[0] + 2.4, 2.8, 3.6)
       magentaLight.position.set(liveCorePos[0] - 2.4, -2.2, 3.2)
 
@@ -489,12 +649,16 @@ export function CyberScene3D() {
     return () => {
       if (rafId) cancelAnimationFrame(rafId)
       resizeObserver.disconnect()
+      window.removeEventListener("scroll", handleScroll)
       window.removeEventListener("pointermove", handlePointerMove)
       window.removeEventListener("resize", handleResize)
+      window.removeEventListener("liquid-ripple-pulse", handleRipplePulse)
 
       geometries.forEach((g) => g.dispose())
       materials.forEach((m) => m.dispose())
       textures.forEach((t) => t.dispose())
+      envRT.dispose()
+      pmremGenerator.dispose()
       renderer.dispose()
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement)

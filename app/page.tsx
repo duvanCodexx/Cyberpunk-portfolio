@@ -1,5 +1,6 @@
 import { CyberScene3D } from "@/components/three/cyber-scene-3d"
 import { ScanLines } from "@/components/animations/scan-lines"
+import { LiquidRippleOverlay } from "@/components/animations/liquid-ripple-overlay"
 import { Header } from "@/components/layout/header"
 import { Footer } from "@/components/layout/footer"
 import { ScrollHudRail } from "@/components/ui/scroll-hud-rail"
@@ -16,6 +17,9 @@ export default function Home() {
       {/* Interactive 3D WebGL Scroll-Driven Stage */}
       <CyberScene3D />
       <ScanLines />
+
+      {/* Full-Screen Interactive Liquid Water Ripple Overlay */}
+      <LiquidRippleOverlay />
 
       {/* Floating Glassmorphic Navigation & HUD Rail */}
       <Header />

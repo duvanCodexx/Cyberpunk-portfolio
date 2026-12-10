@@ -25,7 +25,7 @@ export function Skills() {
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full glass-dock font-mono text-[11px] uppercase tracking-widest text-[#ffbe0b]">
               04 // STACK.MATRIX
             </div>
-            <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-[#e0e0e0]">
+            <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-[-0.035em] text-[#e0e0e0]">
               Stack <span className="text-[#ffbe0b] neon-yellow">Tecnológico</span>
             </h2>
             <p className="text-[#a0a0a0] font-mono text-sm">skills.analyze.scan()</p>
@@ -51,7 +51,7 @@ export function Skills() {
                           level={skill.level}
                           icon={skill.icon}
                           accentColor={category.color}
-                          delay={categoryIndex * 70 + index * 35}
+                          delay={index * 35}
                         />
                       ))}
                     </div>
