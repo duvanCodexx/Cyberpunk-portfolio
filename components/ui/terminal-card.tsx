@@ -13,22 +13,25 @@ export function TerminalCard({ title, children, className }: TerminalCardProps) 
   return (
     <div
       className={cn(
-        "rounded-lg border border-[#00f0ff]/30 bg-[#0a0e27]/90 backdrop-blur-sm overflow-hidden",
-        "shadow-[0_0_20px_rgba(0,240,255,0.1)]",
+        "rounded-2xl glass-panel overflow-hidden",
+        "border border-[#00f0ff]/25 shadow-[0_20px_50px_rgba(10,14,39,0.7),0_0_24px_rgba(0,240,255,0.08)]",
         className,
       )}
     >
       {/* Terminal header */}
-      <div className="flex items-center gap-2 px-4 py-2 bg-[#1a1a2e] border-b border-[#00f0ff]/20">
-        <div className="flex gap-1.5">
-          <div className="w-3 h-3 rounded-full bg-[#ff006e]" />
-          <div className="w-3 h-3 rounded-full bg-[#ffbe0b]" />
-          <div className="w-3 h-3 rounded-full bg-[#00f0ff]" />
+      <div className="flex items-center justify-between gap-2 px-4 py-2.5 bg-[#0a0e27]/70 border-b border-[#00f0ff]/15">
+        <div className="flex items-center gap-2">
+          <div className="flex gap-1.5">
+            <div className="w-2.5 h-2.5 rounded-full bg-[#ff006e]" />
+            <div className="w-2.5 h-2.5 rounded-full bg-[#ffbe0b]" />
+            <div className="w-2.5 h-2.5 rounded-full bg-[#00f0ff]" />
+          </div>
+          {title && <span className="font-mono text-xs text-[#a0a0a0] ml-2">{title}</span>}
         </div>
-        {title && <span className="font-mono text-xs text-muted-foreground ml-2">{title}</span>}
+        <span className="font-mono text-[10px] text-[#00f0ff]/70 tracking-widest">SYS.OK</span>
       </div>
       {/* Terminal content */}
-      <div className="p-4 font-mono text-sm">{children}</div>
+      <div className="p-5 font-mono text-sm">{children}</div>
     </div>
   )
 }

@@ -82,8 +82,9 @@
 }
 
 @theme inline {
-  --font-sans: "Inter", "Inter Fallback", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", "Fira Code", monospace;
+  --font-display: var(--font-space-grotesk), "Space Grotesk", system-ui, sans-serif;
+  --font-sans: var(--font-inter), "Inter", "Inter Fallback", system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", "Fira Code", monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -235,7 +236,7 @@
   }
 }
 
-/* Glitch Effect Styles */
+/* Glitch Effect Styles - Hover activated so headings stay razor-sharp */
 .glitch {
   position: relative;
 }
@@ -248,6 +249,14 @@
   left: 0;
   width: 100%;
   height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.glitch:hover::before,
+.glitch:hover::after {
+  opacity: 0.75;
 }
 
 .glitch::before {
@@ -265,17 +274,17 @@
   animation-delay: 0.1s;
 }
 
-/* Neon Glow Effects */
+/* Neon Glow Effects - Crisp editorial glow with dark contrast backing */
 .neon-cyan {
-  text-shadow: 0 0 10px var(--neon-cyan), 0 0 20px var(--neon-cyan), 0 0 40px var(--neon-cyan);
+  text-shadow: 0 0 14px rgba(0, 240, 255, 0.45), 0 2px 16px rgba(10, 14, 39, 0.9);
 }
 
 .neon-magenta {
-  text-shadow: 0 0 10px var(--neon-magenta), 0 0 20px var(--neon-magenta), 0 0 40px var(--neon-magenta);
+  text-shadow: 0 0 14px rgba(255, 0, 110, 0.45), 0 2px 16px rgba(10, 14, 39, 0.9);
 }
 
 .neon-yellow {
-  text-shadow: 0 0 10px var(--neon-yellow), 0 0 20px var(--neon-yellow), 0 0 40px var(--neon-yellow);
+  text-shadow: 0 0 14px rgba(255, 190, 11, 0.42), 0 2px 16px rgba(10, 14, 39, 0.9);
 }
 
 .box-neon-cyan {
@@ -307,4 +316,117 @@
 /* Smooth Scrolling */
 html {
   scroll-behavior: smooth;
+}
+
+/* Scrolltide-inspired Futuristic Glass & 3D Depth Utilities */
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+}
+
+.glass-panel {
+  background: rgba(14, 18, 42, 0.74);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  border: 1px solid rgba(0, 240, 255, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(224, 224, 224, 0.08),
+    0 20px 50px rgba(10, 14, 39, 0.65);
+}
+
+.glass-dock {
+  background: rgba(10, 14, 39, 0.84);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid rgba(0, 240, 255, 0.25);
+  box-shadow:
+    inset 0 1px 0 rgba(224, 224, 224, 0.08),
+    0 12px 40px rgba(0, 0, 0, 0.5),
+    0 0 24px rgba(0, 240, 255, 0.08);
+}
+
+.perspective-stage {
+  perspective: 1200px;
+  transform-style: preserve-3d;
+}
+
+.text-gradient-cyber {
+  background: linear-gradient(120deg, #e0e0e0 0%, #00f0ff 52%, #b537f2 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@keyframes orbital-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes shimmer-sweep {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes packet-flow {
+  0% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(132px);
+    opacity: 0;
+  }
+}
+
+@keyframes pulse-ring {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.65;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+}
+
+.animate-orbital-slow {
+  animation: orbital-spin 18s linear infinite;
+}
+
+.animate-packet-flow {
+  animation: packet-flow 2.4s ease-in-out infinite;
+}
+
+.animate-pulse-ring {
+  animation: pulse-ring 3s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .glitch::before,
+  .glitch::after,
+  .animate-orbital-slow,
+  .animate-packet-flow,
+  .animate-pulse-ring,
+  .animate-bounce,
+  .animate-pulse {
+    animation: none !important;
+  }
 }
